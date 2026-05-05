@@ -27,33 +27,55 @@ void terminate(int sig) {
 }
 
 void sendmsg (char *user, char *target, char *msg) {
-	// TODO:
+	// TODO - DONE:
 	// Send a request to the server to send the message (msg) to the target user (target)
 	// by creating the message structure and writing it to server's FIFO
+	struct message req;
 
+	strcpy(req.source, user);
+	strcpy(req.target, target);
+	strcpy(req.msg, msg);
 
+	int server = open("serverFIFO", O_WRONLY);
 
+	if (server < 0) {
+		perror("open serverFIFO");
+		return;
+	}
 
+	write(server, &req, sizeof(struct message));
 
-
-
-
+	close(server);
 }
 
 void* messageListener(void *arg) {
-	// TODO:
+	// TODO - DONE:
 	// Read user's own FIFO in an infinite loop for incoming messages
 	// The logic is similar to a server listening to requests
 	// print the incoming message to the standard output in the
 	// following format
 	// Incoming message from [source]: [message]
 	// put an end of line at the end of the message
+	int userFIFO;
+	struct message incoming;
 
+	userFIFO = open(uName, O_RDONLY);
 
+	if (userFIFO < 0) {
+		perror("open user FIFO");
+		pthread_exit((void*)0);
+	}
 
+	while (1) {
+		int bytesRead = read(userFIFO, &incoming, sizeof(struct message));
 
+		if (bytesRead <= 0) {
+			continue;
+		}
 
-
+		printf("Incoming message from %s: %s\n", incoming.source, incoming.msg);
+		fflush(stdout);
+	}
 	pthread_exit((void*)0);
 }
 
@@ -83,8 +105,10 @@ int main(int argc, char **argv) {
 
     strcpy(uName,argv[1]);
 
-    // TODO:
+    // TODO - DONE:
     // create the message listener thread
+	pthread_t listenerThread;
+	pthread_create(&listenerThread, NULL, messageListener, NULL);
 
 
 
@@ -111,7 +135,7 @@ int main(int argc, char **argv) {
 	}
 
 	if (strcmp(cmd,"sendmsg")==0) {
-		// TODO: Create the target user and
+		// TODO - DONE: Create the target user and
 		// the message string and call the sendmsg function
 
 		// NOTE: The message itself can contain spaces
@@ -123,15 +147,21 @@ int main(int argc, char **argv) {
 		// printf("sendmsg: you have to specify target user\n");
 		// if no message is specified, you should print the followingA
  		// printf("sendmsg: you have to enter a message\n");
+		char *targetUser = strtok(NULL, " ");
 
+		if (targetUser == NULL) {
+			printf("sendmsg: you have to specify target user\n");
+			continue;
+		}
 
+		char *messageText = strtok(NULL, "");
 
+		if (messageText == NULL) {
+			printf("sendmsg: you have to enter a message\n");
+			continue;
+		}
 
-
-
-
-
-
+		sendmsg(uName, targetUser, messageText);
 
 		continue;
 	}
